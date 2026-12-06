@@ -25,7 +25,9 @@
       "defaultBreak": 5,
       "autoStartBreak": true,
       "autoStartWork": false,
-      "soundAlert": true
+      "soundAlert": true,
+      "fullscreenOnBreak": false,
+      "showTitle": false
     },
     "schema": [
       {
@@ -75,6 +77,20 @@
         "label": "Sound alert chime",
         "defaultValue": true,
         "description": "Play an audible alert chime when a session finishes."
+      },
+      {
+        "key": "fullscreenOnBreak",
+        "type": "boolean",
+        "label": "Fullscreen screensaver on break",
+        "defaultValue": false,
+        "description": "Automatically show fullscreen screensaver countdown when break starts."
+      },
+      {
+        "key": "showTitle",
+        "type": "boolean",
+        "label": "Show session title in bar",
+        "defaultValue": false,
+        "description": "Show the optional session title next to the timer in the bar."
       }
     ]
   }

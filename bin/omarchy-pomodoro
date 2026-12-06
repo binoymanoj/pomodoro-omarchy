@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # omarchy:summary=Minimal Pomodoro timer CLI for Omarchy
-# omarchy:args=[start [work] [break]] | custom | toggle-pause | pause | resume | skip | stop | status [-j|--json] | popup
-# omarchy:examples=omarchy-pomodoro start 25 5 | omarchy-pomodoro custom | omarchy-pomodoro toggle-pause | omarchy-pomodoro stop
+# omarchy:args=[start [work] [break] [-t title]] | title [text] | custom | toggle-pause | pause | resume | skip | stop | status [-j|--json] | popup | fullscreen
+# omarchy:examples=omarchy-pomodoro start 25 5 | omarchy-pomodoro custom | omarchy-pomodoro toggle-pause | omarchy-pomodoro fullscreen
 
 set -euo pipefail
 
@@ -122,7 +122,8 @@ is_active() {
 }
 
 usage() {
-  echo "Usage: omarchy-pomodoro start [work_min] [break_min]"
+  echo "Usage: omarchy-pomodoro start [work_min] [break_min] [-t|--title TEXT]"
+  echo "       omarchy-pomodoro title [TEXT]"
   echo "       omarchy-pomodoro break [break_min]"
   echo "       omarchy-pomodoro custom"
   echo "       omarchy-pomodoro toggle-pause"
@@ -132,6 +133,7 @@ usage() {
   echo "       omarchy-pomodoro stop"
   echo "       omarchy-pomodoro status [-j|--json]"
   echo "       omarchy-pomodoro popup"
+  echo "       omarchy-pomodoro fullscreen"
   echo "       omarchy-pomodoro is-active"
 }
 
@@ -140,9 +142,22 @@ if [[ $# -gt 0 ]]; then shift; fi
 
 case "$cmd" in
   start)
-    work=${1:-25}
-    break_time=${2:-5}
+    args=()
+    title=""
+    has_title=0
+    while (($#)); do
+      case "$1" in
+        -t|--title) title=${2:-}; has_title=1; shift $(($# > 1 ? 2 : 1)) ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    work=${args[0]:-25}
+    break_time=${args[1]:-5}
+    ((has_title)) && send_ipc setTitle "$title"
     send_ipc start "$work" "$break_time"
+    ;;
+  title)
+    send_ipc setTitle "$*"
     ;;
   break)
     break_time=${1:-10}
@@ -168,6 +183,9 @@ case "$cmd" in
     ;;
   popup|open|menu)
     send_ipc toggle
+    ;;
+  fullscreen|screensaver|fs)
+    send_ipc toggleFullscreen
     ;;
   status)
     show_status "$@"

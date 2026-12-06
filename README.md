@@ -22,6 +22,23 @@ Displays live remaining session time with an intuitive phase icon (`󰄉` Focus,
     - **Right-Click**: Quick toggle (Pause / Resume active session, or start 25+5 if idle).
     - **Middle-Click**: Stop and reset the timer.
 
+- **Ambient Fullscreen Screensaver Display**:
+  - **Immersive Distraction-Free Overlay**: Fullscreen ambient screensaver display designed for deep focus blocks, rest breaks, or desk clock countdown.
+  - **Giant Digital Clock**: Massive, bold, and crystal-clear countdown readable from across the room.
+  - **Phase-Aware Ambient Glow**: Atmospheric soft radial glow with gentle breathing animation matching session state (Focus accent, Break green `#98c379`, Paused dim).
+  - **Smooth Progress Bar & Statistics**: Live progress track showing percentage elapsed and remaining time.
+  - **OLED Burn-in Protection**: Subtle, smooth drift animation to protect displays during long sessions.
+  - **Distraction-Free Auto-Hide Controls**: When a timer is running, the top bar and floating control pill automatically fade away into a pure screensaver display. Moving the mouse or hovering smoothly reveals all playback actions and shortcuts.
+  - **Floating Control Pill & Keyboard Hotkeys**:
+    - `Space`: Pause / Resume timer
+    - `S`: Skip phase
+    - `R`: Reset timer
+    - `1` - `4`: Start preset durations (25+5, 50+10, 45+15, 20+5)
+    - `Esc` or `F` / `F11` / `Q`: Exit fullscreen mode
+    - Double-click backdrop or click `Exit Fullscreen` button to dismiss.
+  - **Activate On Demand**: Open via the popup panel's `󰹑 Fullscreen` button, press `F` in the popup, run `omarchy-pomodoro fullscreen`, or launch from the Trigger menu.
+  - **Optional Auto-Break Activation**: Optionally auto-launch screensaver mode when breaks start (`fullscreenOnBreak: true`).
+
 - **Trigger System Menu Integration**:
   - Integrated directly into the Omarchy System Menu (`Super` key -> **Trigger** -> **Pomodoro**), matching the design language of built-in features like Reminders:
     - **󰄉 25 + 5 min (Classic)**: Traditional Pomodoro session.
@@ -45,6 +62,8 @@ Displays live remaining session time with an intuitive phase icon (`󰄉` Focus,
     - `R`: Reset timer
     - `1` - `4`: Select preset templates
     - `Esc`: Dismiss popup
+
+- **Optional Session Title**: Name your session in the popup (or via `--title`). Disabled by default; enable **Show session title in bar** (`showTitle`) in the widget settings to display it next to the timer. Cleared on reset.
 
 - **Desktop Notifications & Audio Feedback**:
   - Omarchy native desktop notification toasts on start, work completion, and break completion.
@@ -146,6 +165,12 @@ Ensure `~/.config/omarchy/extensions/omarchy-menu.jsonc` contains the `trigger.p
     "label": "Stop timer",
     "aliases": ["pomodoro-stop", "pomodoro-reset"],
     "action": "omarchy-pomodoro stop"
+  },
+  "trigger.pomodoro.fullscreen": {
+    "icon": "󰹑",
+    "label": "Fullscreen Mode",
+    "aliases": ["pomodoro-fullscreen", "pomodoro-screensaver"],
+    "action": "omarchy-pomodoro fullscreen"
   }
 }
 ```
@@ -158,6 +183,8 @@ Ensure `~/.config/omarchy/extensions/omarchy-menu.jsonc` contains the `trigger.p
 # Start sessions
 omarchy-pomodoro start           # Starts default 25m work + 5m break
 omarchy-pomodoro start 50 10     # Starts 50m work + 10m break
+omarchy-pomodoro start 25 5 -t "Write docs"   # Start with an optional title
+omarchy-pomodoro title "Review PR"           # Set/change the title (empty clears it)
 
 # Custom duration prompt
 omarchy-pomodoro custom          # Opens interactive duration prompt (e.g. 30+5, 45 15, or 25)
@@ -169,10 +196,11 @@ omarchy-pomodoro resume          # Resume timer
 omarchy-pomodoro skip            # Skip to next phase (work <-> break)
 omarchy-pomodoro stop            # Stop and reset timer
 
-# Status & Popup
+# Status & Popup / Fullscreen
 omarchy-pomodoro status          # Formatted status output
 omarchy-pomodoro status --json   # JSON machine-readable output
 omarchy-pomodoro popup           # Toggle the bar popout panel
+omarchy-pomodoro fullscreen      # Toggle the fullscreen screensaver countdown display
 ```
 
 ---
@@ -189,6 +217,7 @@ Configure in `~/.config/omarchy/shell.json` under your `pomodoro-omarchy` layout
 | `autoStartBreak` | boolean | `true` | Automatically begin break timer when work finishes. |
 | `autoStartWork` | boolean | `false` | Automatically begin next work session when break completes. |
 | `soundAlert` | boolean | `true` | Play audible chime when sessions complete. |
+| `fullscreenOnBreak` | boolean | `false` | Automatically show fullscreen screensaver countdown when break starts. |
 
 Example `~/.config/omarchy/shell.json` entry:
 
@@ -200,7 +229,8 @@ Example `~/.config/omarchy/shell.json` entry:
   "defaultBreak": 5,
   "autoStartBreak": true,
   "autoStartWork": false,
-  "soundAlert": true
+  "soundAlert": true,
+  "fullscreenOnBreak": false
 }
 ```
 

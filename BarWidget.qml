@@ -17,6 +17,8 @@ BarWidget {
   property bool autoStartBreak: true
   property bool autoStartWork: false
   property bool soundAlert: true
+  property bool fullscreenOnBreak: false
+  property bool showTitle: false
 
   // Pomodoro Runtime State
   property string phase: "idle" // "idle", "work", "break"
@@ -28,6 +30,7 @@ BarWidget {
   property int breakMinutes: 5
   property double targetEnd: 0
   property int cycleCount: 0
+  property string title: ""
 
   // Custom Template Stepper Values
   property int customWorkInput: 25
@@ -57,9 +60,12 @@ BarWidget {
 
   readonly property string formattedTime: Model.formatTime(remainingSeconds)
   readonly property bool isSessionActive: running || paused || (phase !== "idle")
+  readonly property string trimmedTitle: title.trim()
+  readonly property bool titleVisible: showTitle && trimmedTitle !== "" && isSessionActive
   readonly property bool hasVisualContent: showWhenIdle || isSessionActive
 
-  readonly property string tooltipString: {
+  readonly property string tooltipString: (titleVisible ? (trimmedTitle + "\n") : "") + baseTooltip
+  readonly property string baseTooltip: {
     if (phase === "work") {
       return "Pomodoro: Focus Session (" + formattedTime + " remaining, Cycle #" + cycleCount + ")\nLeft-click: Controls & Templates • Right-click: Pause/Resume • Middle-click: Reset"
     } else if (phase === "break") {
@@ -70,8 +76,9 @@ BarWidget {
     return "Pomodoro Timer: Idle\nLeft-click: Controls & Templates • Right-click: Quick start (25+5)"
   }
 
-  // Popup Management
+  // Popup & Fullscreen Management
   property bool previewOpen: false
+  property bool fullscreenOpen: false
   property bool popoutSwitchClosing: false
   readonly property bool opened: previewOpen
 
@@ -91,6 +98,35 @@ BarWidget {
     popoutSwitchClosing = true
     close()
     Qt.callLater(function() { root.popoutSwitchClosing = false })
+  }
+
+  function setFullscreenState(state) {
+    root.fullscreenOpen = state
+  }
+
+  function openFullscreen() {
+    root.close()
+    root.fullscreenOpen = true
+    var items = (root.bar && typeof root.bar.moduleWidgets === "function") ? root.bar.moduleWidgets(root.moduleName) : []
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && items[i] !== root && typeof items[i].setFullscreenState === "function") {
+        items[i].setFullscreenState(true)
+      }
+    }
+  }
+
+  function closeFullscreen() {
+    root.fullscreenOpen = false
+    var items = (root.bar && typeof root.bar.moduleWidgets === "function") ? root.bar.moduleWidgets(root.moduleName) : []
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] && items[i] !== root && typeof items[i].setFullscreenState === "function") {
+        items[i].setFullscreenState(false)
+      }
+    }
+  }
+
+  function toggleFullscreen() {
+    root.fullscreenOpen ? root.closeFullscreen() : root.openFullscreen()
   }
 
   // Timer Tick
@@ -123,6 +159,10 @@ BarWidget {
         "Time for a " + root.breakMinutes + "-minute break. Stretch and recharge!",
         "󰤆"
       )
+
+      if (root.fullscreenOnBreak) {
+        root.openFullscreen()
+      }
 
       if (root.autoStartBreak) {
         root.startBreakPhase()
@@ -169,6 +209,11 @@ BarWidget {
   }
 
   // Session Control API
+  function setTitle(value) {
+    root.title = (value || "").toString().replace(/\s+/g, " ").trim().substring(0, 80)
+    root.saveState()
+  }
+
   function startTimer(workMin, breakMin) {
     root.workMinutes = Math.max(1, parseInt(workMin) || root.defaultWork)
     root.breakMinutes = Math.max(1, parseInt(breakMin) || root.defaultBreak)
@@ -235,6 +280,7 @@ BarWidget {
     root.running = false
     root.paused = false
     root.phase = "idle"
+    root.title = ""
     root.remainingSeconds = root.workMinutes * 60
     root.totalSeconds = root.remainingSeconds
     root.targetEnd = 0
@@ -263,6 +309,7 @@ BarWidget {
       root.breakMinutes = Math.max(1, b)
       root.startBreakPhase()
     }
+    function setTitle(title: string): void { root.setTitle(title) }
     function togglePause(): void { root.togglePause() }
     function pause(): void { root.pauseTimer() }
     function resume(): void { root.resumeTimer() }
@@ -271,6 +318,10 @@ BarWidget {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function fullscreen(): void { root.toggleFullscreen() }
+    function toggleFullscreen(): void { root.toggleFullscreen() }
+    function openFullscreen(): void { root.openFullscreen() }
+    function closeFullscreen(): void { root.closeFullscreen() }
     function refresh(): void { root.reloadState() }
     function status(): string {
       return JSON.stringify({
@@ -281,7 +332,9 @@ BarWidget {
         formatted: root.formattedTime,
         workMinutes: root.workMinutes,
         breakMinutes: root.breakMinutes,
-        cycleCount: root.cycleCount
+        cycleCount: root.cycleCount,
+        title: root.title,
+        fullscreen: root.fullscreenOpen
       })
     }
   }
@@ -299,6 +352,7 @@ BarWidget {
       root.breakMinutes = Math.max(1, b)
       root.startBreakPhase()
     }
+    function setTitle(title: string): void { root.setTitle(title) }
     function togglePause(): void { root.togglePause() }
     function pause(): void { root.pauseTimer() }
     function resume(): void { root.resumeTimer() }
@@ -307,6 +361,10 @@ BarWidget {
     function open(): void { root.open() }
     function close(): void { root.close() }
     function toggle(): void { root.toggle() }
+    function fullscreen(): void { root.toggleFullscreen() }
+    function toggleFullscreen(): void { root.toggleFullscreen() }
+    function openFullscreen(): void { root.openFullscreen() }
+    function closeFullscreen(): void { root.closeFullscreen() }
     function refresh(): void { root.reloadState() }
     function status(): string {
       return JSON.stringify({
@@ -317,7 +375,9 @@ BarWidget {
         formatted: root.formattedTime,
         workMinutes: root.workMinutes,
         breakMinutes: root.breakMinutes,
-        cycleCount: root.cycleCount
+        cycleCount: root.cycleCount,
+        title: root.title,
+        fullscreen: root.fullscreenOpen
       })
     }
   }
@@ -344,6 +404,7 @@ BarWidget {
       breakMinutes: root.breakMinutes,
       targetEnd: root.targetEnd,
       cycleCount: root.cycleCount,
+      title: root.title,
       updatedAt: Date.now()
     }
     stateFile.setText(JSON.stringify(state, null, 2) + "\n")
@@ -363,6 +424,7 @@ BarWidget {
         root.workMinutes = parsed.workMinutes || root.defaultWork
         root.breakMinutes = parsed.breakMinutes || root.defaultBreak
         root.cycleCount = parsed.cycleCount || 0
+        root.title = typeof parsed.title === "string" ? parsed.title : ""
         root.totalSeconds = parsed.totalSeconds || (root.phase === "break" ? (root.breakMinutes * 60) : (root.workMinutes * 60))
 
         if (parsed.running && !parsed.paused && parsed.targetEnd > 0) {
@@ -394,6 +456,8 @@ BarWidget {
     root.autoStartBreak = setting("autoStartBreak", true) === true
     root.autoStartWork = setting("autoStartWork", false) === true
     root.soundAlert = setting("soundAlert", true) === true
+    root.fullscreenOnBreak = setting("fullscreenOnBreak", false) === true
+    root.showTitle = setting("showTitle", false) === true
 
     if (root.phase === "idle" && !root.running) {
       root.workMinutes = root.defaultWork
@@ -470,6 +534,20 @@ BarWidget {
         opacity: root.paused ? 0.6 : 1.0
         anchors.verticalCenter: parent.verticalCenter
       }
+
+      // Optional session title
+      Text {
+        visible: root.titleVisible
+        textFormat: Text.PlainText
+        text: "(" + root.trimmedTitle + ")"
+        elide: Text.ElideRight
+        width: Math.min(implicitWidth, Style.space(180))
+        font.family: Style.font.family
+        font.pixelSize: Style.font.body
+        color: root.currentPhaseColor
+        opacity: root.paused ? 0.6 : 0.9
+        anchors.verticalCenter: parent.verticalCenter
+      }
     }
 
     // Vertical Layout (Vertical Bar)
@@ -538,6 +616,9 @@ BarWidget {
           event.accepted = true
         } else if (event.key === Qt.Key_R) {
           root.stopTimer()
+          event.accepted = true
+        } else if (event.key === Qt.Key_F || event.key === Qt.Key_F11) {
+          root.openFullscreen()
           event.accepted = true
         } else if (event.key === Qt.Key_1) {
           root.startTimer(25, 5)
@@ -608,6 +689,13 @@ BarWidget {
               font.pixelSize: Style.font.caption
               color: Qt.darker(Color.foreground, 1.4)
             }
+          }
+
+          Button {
+            bordered: true
+            iconText: "󰹑"
+            tooltipText: "Fullscreen Screensaver (F)"
+            onClicked: root.openFullscreen()
           }
         }
 
@@ -705,6 +793,41 @@ BarWidget {
             active: false
             opacity: root.isSessionActive ? 1.0 : 0.4
             onClicked: if (root.isSessionActive) root.stopTimer()
+          }
+        }
+
+        // Optional session title (shown in the bar when enabled in settings)
+        BorderSurface {
+          width: parent.width
+          implicitHeight: Style.space(36)
+          radius: Style.cornerRadius
+          color: Qt.rgba(Color.popups.border.r, Color.popups.border.g, Color.popups.border.b, 0.08)
+          padding: Style.space(4)
+
+          TextInput {
+            id: titleField
+            anchors.fill: parent
+            anchors.leftMargin: Style.space(8)
+            anchors.rightMargin: Style.space(8)
+            verticalAlignment: TextInput.AlignVCenter
+            clip: true
+            maximumLength: 80
+            text: root.title
+            font.family: Style.font.family
+            font.pixelSize: Style.font.bodySmall
+            color: Color.foreground
+            selectByMouse: true
+            onTextEdited: root.title = text
+            onEditingFinished: root.setTitle(text)
+
+            Text {
+              visible: titleField.text === "" && !titleField.activeFocus
+              anchors.verticalCenter: parent.verticalCenter
+              text: "󰓹  Title (optional)"
+              font.family: Style.font.family
+              font.pixelSize: Style.font.bodySmall
+              color: Qt.darker(Color.foreground, 1.6)
+            }
           }
         }
 
@@ -889,5 +1012,31 @@ BarWidget {
         }
       }
     }
+  }
+
+  // Fullscreen Screensaver Display Window
+  PomodoroFullscreen {
+    id: fullscreenWindow
+    screen: (root.bar && root.bar.screen) ? root.bar.screen : null
+    open: root.fullscreenOpen
+    phase: root.phase
+    running: root.running
+    paused: root.paused
+    remainingSeconds: root.remainingSeconds
+    totalSeconds: root.totalSeconds
+    workMinutes: root.workMinutes
+    breakMinutes: root.breakMinutes
+    cycleCount: root.cycleCount
+    formattedTime: root.formattedTime
+    currentPhaseColor: root.currentPhaseColor
+    hasKeyboardFocus: {
+      if (!root.bar || !root.bar.screen || !Quickshell.screens || Quickshell.screens.length <= 1) return true
+      return root.bar.screen === Quickshell.screens[0]
+    }
+    onCloseRequested: root.closeFullscreen()
+    onTogglePauseRequested: root.togglePause()
+    onSkipRequested: root.skipPhase()
+    onResetRequested: root.stopTimer()
+    onStartTimerRequested: function(w, b) { root.startTimer(w, b) }
   }
 }
